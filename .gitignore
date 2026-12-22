@@ -1,0 +1,16 @@
+# Compilación
+build/
+builds/
+*.elf
+*.rpx
+*.wuhb
+*.wps
+*.map
+*.lst
+*.o
+*.d
+
+# Configuración y credenciales locales (nunca subir a Git)
+config.ini
+servers.json
+*.local.ini

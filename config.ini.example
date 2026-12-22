@@ -1,0 +1,12 @@
+# Plantilla opcional para importación automática la primera vez.
+# Copia este archivo a tu tarjeta SD en:
+#   sd:/wiiu/apps/naviwu/config.ini
+#
+# Al arrancar NaviWU por primera vez lo importará a servers.json usando
+# salt + token (sin guardar la contraseña en claro). También puedes
+# configurar tus servidores directamente desde la consola en Ajustes -> Servidores.
+
+url=http://192.168.1.100:4533
+user=tu_usuario
+password=tu_contrasena
+bitrate=192
