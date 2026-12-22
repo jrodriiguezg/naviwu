@@ -4,6 +4,16 @@
 
 Lightweight **Navidrome / Subsonic** music client for **Nintendo Wii U (Aroma)** written in C++17 with devkitPro (`devkitPPC` + `wut`), SDL2, `libcurl`, and `libmpg123`.
 
+## Screenshots
+
+| Playing — Up Next | Playing — Synced Lyrics |
+| :---: | :---: |
+| ![Playing screen with cover art and Up next queue](docs/screenshots/playing-up-next.jpg) | ![Playing screen with synchronized LRC lyrics](docs/screenshots/playing-lyrics.jpg) |
+| **Library & Favorites** | **Touch On-Screen Keyboard** |
+| ![Favorites song list with bottom player bar](docs/screenshots/favorites-list.jpg) | ![Touch and controller on-screen keyboard for Search](docs/screenshots/search-keyboard.jpg) |
+| **Settings (Servers, Quality, Language, Debug)** | **In-App Server Setup** |
+| ![Settings screen with audio quality and language options](docs/screenshots/settings.jpg) | ![Add server form with Test connection and Save](docs/screenshots/add-server.jpg) |
+
 ## Features
 
 - **Background MP3 streaming**: requests `/rest/stream?format=mp3&maxBitRate=...` with incremental decoding (`libmpg123`) and a lock-free PCM ring buffer on a dedicated thread—starts playing immediately without downloading the full song first.

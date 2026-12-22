@@ -4,6 +4,16 @@
 
 Cliente ligero de **Navidrome / Subsonic** para **Nintendo Wii U (Aroma)** escrito en C++17 con devkitPro (`devkitPPC` + `wut`), SDL2, `libcurl` y `libmpg123`.
 
+## Capturas
+
+| Sonando ahora — A continuación | Sonando ahora — Letras sincronizadas |
+| :---: | :---: |
+| ![Pantalla Sonando con carátula y lista A continuación](docs/screenshots/playing-up-next.jpg) | ![Pantalla Sonando con letras sincronizadas LRC](docs/screenshots/playing-lyrics.jpg) |
+| **Biblioteca y Favoritas** | **Teclado táctil en pantalla** |
+| ![Lista de Favoritas con barra de reproducción inferior](docs/screenshots/favorites-list.jpg) | ![Teclado virtual táctil para búsquedas y servidores](docs/screenshots/search-keyboard.jpg) |
+| **Ajustes (Servidores, Calidad, Idioma, Depuración)** | **Alta de servidor desde la consola** |
+| ![Pantalla de Ajustes con calidad de audio e idioma](docs/screenshots/settings.jpg) | ![Formulario de añadir servidor con Probar conexión](docs/screenshots/add-server.jpg) |
+
 ## Características
 
 - **Streaming MP3 en segundo plano**: pide `/rest/stream?format=mp3&maxBitRate=...` con decodificación incremental (`libmpg123`) y buffer circular PCM lock-free en un hilo aparte, sin descargar la canción entera antes de sonar.
