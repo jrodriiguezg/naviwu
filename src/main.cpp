@@ -1,6 +1,7 @@
 #include "audio/PlaybackQueue.hpp"
 #include "audio/StreamPlayer.hpp"
 #include "config/ServerStore.hpp"
+#include "i18n/I18n.hpp"
 #include "net/LyricsLoader.hpp"
 #include "net/NetworkManager.hpp"
 #include "net/SubsonicClient.hpp"
@@ -54,7 +55,8 @@ ui::ListEntry makeArtistEntry(const net::Artist& a) {
     ui::ListEntry e;
     e.kind = ui::EntryKind::Artist;
     e.primary = a.name;
-    e.secondary = std::to_string(a.albumCount) + (a.albumCount == 1 ? " álbum" : " álbumes");
+    e.secondary = std::to_string(a.albumCount) +
+                  (a.albumCount == 1 ? i18n::tr(" álbum", " album") : i18n::tr(" álbumes", " albums"));
     e.artist = a;
     return e;
 }
@@ -89,7 +91,8 @@ ui::ListEntry makePlaylistEntry(const net::Playlist& p) {
     ui::ListEntry e;
     e.kind = ui::EntryKind::Playlist;
     e.primary = p.name;
-    e.secondary = std::to_string(p.songCount) + (p.songCount == 1 ? " canción" : " canciones");
+    e.secondary = std::to_string(p.songCount) +
+                  (p.songCount == 1 ? i18n::tr(" canción", " song") : i18n::tr(" canciones", " songs"));
     e.playlist = p;
     return e;
 }
@@ -181,6 +184,19 @@ int nextBitrateValue(int current) {
     return 192;
 }
 
+i18n::Language detectSystemLanguage() {
+    SDL_Locale* locales = SDL_GetPreferredLocales();
+    if (!locales) {
+        return i18n::Language::English;
+    }
+    i18n::Language detected = i18n::Language::English;
+    if (locales[0].language && locales[0].language[0] == 'e' && locales[0].language[1] == 's') {
+        detected = i18n::Language::Spanish;
+    }
+    SDL_free(locales);
+    return detected;
+}
+
 struct AsyncTaskResult {
     bool ready = false;
     uint32_t seq = 0;
@@ -266,6 +282,10 @@ int main(int /*argc*/, char* /*argv*/[]) {
     std::string storeLoadErr;
     config::ServerStore::loadOrImport(storeData, storeLoadErr);
 
+    const i18n::Language systemLang = detectSystemLanguage();
+    i18n::LanguagePref langPref = i18n::prefFromString(storeData.language);
+    i18n::setLanguage(i18n::resolveLanguage(langPref, systemLang));
+
     std::unique_ptr<net::SubsonicClient> subsonic;
     bool connected = false;
     bool connecting = false;
@@ -322,7 +342,9 @@ int main(int /*argc*/, char* /*argv*/[]) {
         auto& searchRoot = tabStacks[static_cast<size_t>(ui::Tab::Search)].back();
         searchRoot.loaded = true;
         searchRoot.items.push_back(
-            makeActionEntry(ui::ActionId::OpenSearchKeyboard, "Abrir teclado para buscar...", "A o X"));
+            makeActionEntry(ui::ActionId::OpenSearchKeyboard,
+                            i18n::tr("Abrir teclado para buscar...", "Open keyboard to search..."),
+                            i18n::tr("A o X", "A or X")));
         lastSearchQuery.clear();
     };
     resetBrowseCaches();
@@ -363,7 +385,9 @@ int main(int /*argc*/, char* /*argv*/[]) {
     auto rebuildQueueView = [&]() {
         auto& qLvl = tabStacks[static_cast<size_t>(ui::Tab::Queue)].back();
         qLvl.loaded = true;
-        qLvl.breadcrumb = queue.isShuffle() ? "Cola (Aleatorio)" : "Cola";
+        qLvl.breadcrumb = queue.isShuffle()
+            ? i18n::tr("Cola (Aleatorio)", "Queue (Shuffle)")
+            : i18n::tr("Cola", "Queue");
         qLvl.items.clear();
         qLvl.items.reserve(queue.size());
         for (size_t i = 0; i < queue.size(); ++i) {
@@ -401,7 +425,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
             runAsync([profCopy](uint32_t) {
                 AsyncTaskResult res;
                 res.targetTab = ui::Tab::Artists;
-                res.breadcrumb = "Artistas";
+                res.breadcrumb = i18n::tr("Artistas", "Artists");
                 net::SubsonicClient cli(profCopy);
                 const auto r = cli.getArtists();
                 res.ok = r.ok;
@@ -416,7 +440,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
             runAsync([profCopy](uint32_t) {
                 AsyncTaskResult res;
                 res.targetTab = ui::Tab::Albums;
-                res.breadcrumb = "Álbumes";
+                res.breadcrumb = i18n::tr("Álbumes", "Albums");
                 net::SubsonicClient cli(profCopy);
                 const auto r = cli.getAlbumList("alphabeticalByName", kAlbumsPageSize, 0);
                 res.ok = r.ok;
@@ -427,7 +451,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                     if (static_cast<int>(r.albums.size()) >= kAlbumsPageSize) {
                         res.nextOffset = kAlbumsPageSize;
                         res.items.push_back(makeActionEntry(ui::ActionId::LoadMoreAlbums,
-                                                            "Cargar más álbumes...", ""));
+                                                            i18n::tr("Cargar más álbumes...", "Load more albums..."), ""));
                     }
                 }
                 return res;
@@ -436,7 +460,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
             runAsync([profCopy](uint32_t) {
                 AsyncTaskResult res;
                 res.targetTab = ui::Tab::Songs;
-                res.breadcrumb = "Canciones";
+                res.breadcrumb = i18n::tr("Canciones", "Songs");
                 net::SubsonicClient cli(profCopy);
                 const auto r = cli.getRandomSongs(kRandomSongsBatch);
                 res.ok = r.ok;
@@ -444,7 +468,8 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 if (r.ok) {
                     res.items.reserve(r.songs.size() + 1);
                     res.items.push_back(makeActionEntry(ui::ActionId::RefreshRandomSongs,
-                                                        "Cargar otras canciones aleatorias...", ""));
+                                                        i18n::tr("Cargar otras canciones aleatorias...",
+                                                                 "Load another random batch..."), ""));
                     for (const auto& s : r.songs) res.items.push_back(makeSongEntry(s));
                 }
                 return res;
@@ -453,7 +478,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
             runAsync([profCopy](uint32_t) {
                 AsyncTaskResult res;
                 res.targetTab = ui::Tab::Favorites;
-                res.breadcrumb = "Favoritas";
+                res.breadcrumb = i18n::tr("Favoritas", "Favorites");
                 net::SubsonicClient cli(profCopy);
                 const auto r = cli.getStarredSongs();
                 res.ok = r.ok;
@@ -461,7 +486,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 if (r.ok) {
                     res.items.reserve(r.songs.size() + 1);
                     res.items.push_back(makeActionEntry(ui::ActionId::RefreshFavorites,
-                                                        "Actualizar favoritas...", ""));
+                                                        i18n::tr("Actualizar favoritas...", "Refresh favorites..."), ""));
                     for (const auto& s : r.songs) res.items.push_back(makeSongEntry(s));
                 }
                 return res;
@@ -478,7 +503,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 if (r.ok) {
                     res.items.reserve(r.playlists.size() + 1);
                     res.items.push_back(makeActionEntry(ui::ActionId::RefreshPlaylists,
-                                                        "Actualizar playlists...", ""));
+                                                        i18n::tr("Actualizar playlists...", "Refresh playlists..."), ""));
                     for (const auto& p : r.playlists) res.items.push_back(makePlaylistEntry(p));
                 }
                 return res;
@@ -572,7 +597,8 @@ int main(int /*argc*/, char* /*argv*/[]) {
 
         if (serverForm.passwordChanged) {
             if (serverForm.plainPassword.empty()) {
-                outErr = "Introduce la contraseña del usuario.";
+                outErr = i18n::tr("Introduce la contraseña del usuario.",
+                                  "Enter the user password.");
                 return false;
             }
             config::ServerStore::setCredentials(outProf, serverForm.plainPassword);
@@ -595,7 +621,8 @@ int main(int /*argc*/, char* /*argv*/[]) {
 
         serverForm.testing = true;
         serverForm.testOk = false;
-        serverForm.testStatus = "Probando conexión con " + testProf.url + "...";
+        serverForm.testStatus = i18n::trs("Probando conexión con ", "Testing connection to ") +
+                                testProf.url + "...";
 
         runAsync([&network, testProf](uint32_t) {
             AsyncTaskResult res;
@@ -614,7 +641,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 return res;
             }
             res.ok = true;
-            res.serverLabel = "Conexión correcta · " +
+            res.serverLabel = i18n::trs("Conexión correcta · ", "Connection OK · ") +
                 (ping.serverType.empty() ? std::string("Subsonic") : ping.serverType) +
                 (ping.serverVersion.empty() ? "" : (" " + ping.serverVersion)) +
                 " (" + std::to_string(ping.latencyMs) + " ms)";
@@ -655,14 +682,15 @@ int main(int /*argc*/, char* /*argv*/[]) {
         runAsync([profCopy, query](uint32_t) {
             AsyncTaskResult res;
             res.targetTab = ui::Tab::Search;
-            res.breadcrumb = "Resultados para \"" + query + "\"";
+            res.breadcrumb = i18n::trs("Resultados para \"", "Results for \"") + query + "\"";
             net::SubsonicClient cli(profCopy);
             const auto sr = cli.search3(query, 20, 20, 40);
             res.ok = sr.ok;
             res.error = sr.error;
             if (sr.ok) {
                 res.items.push_back(makeActionEntry(ui::ActionId::OpenSearchKeyboard,
-                                                    "Nueva búsqueda...", "A o X"));
+                                                    i18n::tr("Nueva búsqueda...", "New search..."),
+                                                    i18n::tr("A o X", "A or X")));
                 for (const auto& a : sr.artists) res.items.push_back(makeArtistEntry(a));
                 for (const auto& al : sr.albums) res.items.push_back(makeAlbumEntry(al));
                 for (const auto& s : sr.songs) res.items.push_back(makeSongEntry(s));
@@ -753,7 +781,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 if (static_cast<int>(r.albums.size()) >= kAlbumsPageSize) {
                     res.nextOffset = offset + kAlbumsPageSize;
                     res.items.push_back(makeActionEntry(ui::ActionId::LoadMoreAlbums,
-                                                        "Cargar más álbumes...", ""));
+                                                        i18n::tr("Cargar más álbumes...", "Load more albums..."), ""));
                 }
             }
             return res;
@@ -782,11 +810,13 @@ int main(int /*argc*/, char* /*argv*/[]) {
         if (!storeLoadErr.empty()) {
             showToast(storeLoadErr, 3500);
         } else {
-            showToast("Añade un servidor Navidrome para empezar", 3500);
+            showToast(i18n::tr("Añade un servidor Navidrome para empezar",
+                               "Add a Navidrome server to get started"), 3500);
         }
     } else {
         if (storeData.importedFromIni) {
-            showToast("config.ini importado a servers.json", 3000);
+            showToast(i18n::tr("config.ini importado a servers.json",
+                               "Imported config.ini into servers.json"), 3000);
         }
         startConnectActiveServer();
     }
@@ -858,7 +888,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                             lvl.nextOffset = completed.nextOffset;
                             clampSelectionAndScroll(lvl);
                         } else {
-                            showToast("Error cargando más álbumes");
+                            showToast(i18n::tr("Error cargando más álbumes", "Error loading more albums"));
                         }
                     } else if (completed.pushLevel) {
                         if (completed.ok) {
@@ -912,12 +942,16 @@ int main(int /*argc*/, char* /*argv*/[]) {
                     }
                     // Forzar refresco de la pestaña Favoritas la próxima vez que se abra.
                     tabStacks[static_cast<size_t>(ui::Tab::Favorites)].back().loaded = false;
-                    showToast(starResultValue ? "Añadida a favoritas ★" : "Quitada de favoritas");
+                    showToast(starResultValue
+                              ? i18n::tr("Añadida a favoritas ★", "Added to favorites ★")
+                              : i18n::tr("Quitada de favoritas", "Removed from favorites"));
                 } else {
                     if (playerSnap.song.id == starResultSongId) {
                         currentSongStarred = !starResultValue;
                     }
-                    showToast(starResultError.empty() ? "Error actualizando favorita" : starResultError, 3000);
+                    showToast(starResultError.empty()
+                              ? i18n::tr("Error actualizando favorita", "Failed to update favorite")
+                              : starResultError, 3000);
                 }
             }
         }
@@ -1156,7 +1190,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                             std::string saveErr;
                             config::ServerStore::save(storeData, saveErr);
                         }
-                        showToast("Servidor borrado");
+                        showToast(i18n::tr("Servidor borrado", "Server deleted"));
                     }
                 }
                 continue;
@@ -1165,18 +1199,20 @@ int main(int /*argc*/, char* /*argv*/[]) {
             // 3) Controles globales
             if (btn == ui::Button::RightStick) {
                 debugMode = !debugMode;
-                showToast(debugMode ? "Depuración visible" : "Depuración oculta", 1500);
+                showToast(debugMode ? i18n::tr("Depuración visible", "Debug visible")
+                                    : i18n::tr("Depuración oculta", "Debug hidden"), 1500);
                 continue;
             }
             if (btn == ui::Button::Plus) {
                 power.toggleGamePadScreen();
-                showToast(power.isGamePadScreenOff() ? "LCD apagado" : "LCD encendido", 1500);
+                showToast(power.isGamePadScreenOff() ? i18n::tr("LCD apagado", "LCD off")
+                                                     : i18n::tr("LCD encendido", "LCD on"), 1500);
                 continue;
             }
             if (btn == ui::Button::Y) {
                 if (playerSnap.state == audio::PlayerState::Error && !queue.empty()) {
                     playCurrentInQueue();
-                    showToast("Reintentando reproducción...");
+                    showToast(i18n::tr("Reintentando reproducción...", "Retrying playback..."));
                 } else {
                     player.togglePause();
                 }
@@ -1206,7 +1242,8 @@ int main(int /*argc*/, char* /*argv*/[]) {
                 queue.setShuffle(!queue.isShuffle());
                 upcomingSelected = 0;
                 rebuildQueueView();
-                showToast(queue.isShuffle() ? "Aleatorio activado" : "Orden normal", 1800);
+                showToast(queue.isShuffle() ? i18n::tr("Aleatorio activado", "Shuffle on")
+                                            : i18n::tr("Orden normal", "Shuffle off"), 1800);
                 continue;
             }
 
@@ -1236,9 +1273,9 @@ int main(int /*argc*/, char* /*argv*/[]) {
             if (activeTab == ui::Tab::Settings) {
                 if (settingsView == ui::SettingsView::Menu) {
                     if (btn == ui::Button::Up) {
-                        settingsMenuSelected = (settingsMenuSelected + 2) % 3;
+                        settingsMenuSelected = (settingsMenuSelected + 3) % 4;
                     } else if (btn == ui::Button::Down) {
-                        settingsMenuSelected = (settingsMenuSelected + 1) % 3;
+                        settingsMenuSelected = (settingsMenuSelected + 1) % 4;
                     } else if (btn == ui::Button::A || btn == ui::Button::Right || btn == ui::Button::Left) {
                         if (settingsMenuSelected == 0 && btn == ui::Button::A) {
                             settingsView = ui::SettingsView::ServersList;
@@ -1253,9 +1290,32 @@ int main(int /*argc*/, char* /*argv*/[]) {
                             std::string saveErr;
                             config::ServerStore::save(storeData, saveErr);
                             showToast(srv.bitrate > 0
-                                      ? ("Audio: " + std::to_string(srv.bitrate) + " kbps")
-                                      : "Audio: calidad original");
-                        } else if (settingsMenuSelected == 2 && btn == ui::Button::A) {
+                                      ? (i18n::trs("Audio: ", "Audio: ") + std::to_string(srv.bitrate) + " kbps")
+                                      : i18n::tr("Audio: calidad original", "Audio: original quality"));
+                        } else if (settingsMenuSelected == 2) {
+                            langPref = i18n::nextPref(langPref);
+                            storeData.language = i18n::prefToString(langPref);
+                            const i18n::Language resolved = i18n::resolveLanguage(langPref, systemLang);
+                            i18n::setLanguage(resolved);
+                            std::string saveErr;
+                            config::ServerStore::save(storeData, saveErr);
+                            // Actualizar textos locales de pestañas cargadas
+                            for (int t = 0; t < static_cast<int>(ui::Tab::Count); ++t) {
+                                auto& st = tabStacks[static_cast<size_t>(t)];
+                                if (st.size() == 1 && static_cast<ui::Tab>(t) != ui::Tab::Search) {
+                                    st.back().loaded = false;
+                                }
+                            }
+                            auto& searchRoot = tabStacks[static_cast<size_t>(ui::Tab::Search)].front();
+                            if (!searchRoot.items.empty() &&
+                                searchRoot.items[0].action == ui::ActionId::OpenSearchKeyboard) {
+                                searchRoot.items[0].primary =
+                                    i18n::tr("Abrir teclado para buscar...", "Open keyboard to search...");
+                                searchRoot.items[0].secondary = i18n::tr("A o X", "A or X");
+                            }
+                            rebuildQueueView();
+                            showToast(i18n::prefDisplayName(langPref, resolved), 1800);
+                        } else if (settingsMenuSelected == 3 && btn == ui::Button::A) {
                             debugMode = !debugMode;
                         }
                     }
@@ -1273,7 +1333,8 @@ int main(int /*argc*/, char* /*argv*/[]) {
                         } else if (serverListSelected >= 0 &&
                                    serverListSelected < static_cast<int>(storeData.servers.size())) {
                             if (serverListSelected != storeData.activeIndex || !connected) {
-                                showToast("Cambiando a " + storeData.servers[static_cast<size_t>(serverListSelected)].name);
+                                showToast(i18n::trs("Cambiando a ", "Switching to ") +
+                                          storeData.servers[static_cast<size_t>(serverListSelected)].name);
                                 activateServer(serverListSelected, true);
                             } else {
                                 activeTab = ui::Tab::Artists;
@@ -1308,16 +1369,16 @@ int main(int /*argc*/, char* /*argv*/[]) {
                         const auto field = static_cast<ui::ServerFormField>(serverForm.selectedRow);
                         if (field == ui::ServerFormField::Name) {
                             ui::KeyboardOptions opts;
-                            opts.title = "Nombre del servidor";
-                            opts.confirmLabel = "Aceptar";
+                            opts.title = i18n::tr("Nombre del servidor", "Server name");
+                            opts.confirmLabel = i18n::tr("Aceptar", "OK");
                             opts.initialText = serverForm.name;
                             opts.maxLength = 40;
                             kbTarget = KeyboardTarget::ServerName;
                             keyboard.open(opts);
                         } else if (field == ui::ServerFormField::Url) {
                             ui::KeyboardOptions opts;
-                            opts.title = "URL del servidor";
-                            opts.confirmLabel = "Aceptar";
+                            opts.title = i18n::tr("URL del servidor", "Server URL");
+                            opts.confirmLabel = i18n::tr("Aceptar", "OK");
                             opts.initialText = serverForm.url;
                             opts.showUrlShortcuts = true;
                             opts.maxLength = 128;
@@ -1325,16 +1386,16 @@ int main(int /*argc*/, char* /*argv*/[]) {
                             keyboard.open(opts);
                         } else if (field == ui::ServerFormField::User) {
                             ui::KeyboardOptions opts;
-                            opts.title = "Usuario";
-                            opts.confirmLabel = "Aceptar";
+                            opts.title = i18n::tr("Usuario", "Username");
+                            opts.confirmLabel = i18n::tr("Aceptar", "OK");
                             opts.initialText = serverForm.user;
                             opts.maxLength = 64;
                             kbTarget = KeyboardTarget::ServerUser;
                             keyboard.open(opts);
                         } else if (field == ui::ServerFormField::Password) {
                             ui::KeyboardOptions opts;
-                            opts.title = "Contraseña (oculta)";
-                            opts.confirmLabel = "Aceptar";
+                            opts.title = i18n::tr("Contraseña (oculta)", "Password (hidden)");
+                            opts.confirmLabel = i18n::tr("Aceptar", "OK");
                             opts.initialText = serverForm.passwordChanged ? serverForm.plainPassword : "";
                             opts.masked = true;
                             opts.maxLength = 64;
@@ -1367,12 +1428,12 @@ int main(int /*argc*/, char* /*argv*/[]) {
                                 settingsView = ui::SettingsView::ServersList;
 
                                 if (shouldActivate) {
-                                    showToast("Servidor guardado y activado");
+                                    showToast(i18n::tr("Servidor guardado y activado", "Server saved and activated"));
                                     activateServer(savedIdx, wasEmpty);
                                 } else {
                                     std::string saveErr;
                                     if (config::ServerStore::save(storeData, saveErr)) {
-                                        showToast("Servidor guardado en la SD");
+                                        showToast(i18n::tr("Servidor guardado en la SD", "Server saved to SD card"));
                                     } else {
                                         showToast(saveErr, 3500);
                                     }
@@ -1479,7 +1540,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                     const net::Song& song = lvl.items[lvl.selected].song;
                     queue.appendTrack(song);
                     rebuildQueueView();
-                    showToast("Añadida a la cola: " + song.title);
+                    showToast(i18n::trs("Añadida a la cola: ", "Added to queue: ") + song.title);
                     if (wasEmpty) {
                         playCurrentInQueue();
                     }
@@ -1568,6 +1629,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
                                storeData.activeIndex < static_cast<int>(storeData.servers.size()))
             ? storeData.servers[static_cast<size_t>(storeData.activeIndex)].bitrate
             : 192;
+        model.languageDisplay = i18n::prefDisplayName(langPref, i18n::currentLanguage());
         model.connectionError = connectionError;
         model.breadcrumb = currentLevel().breadcrumb;
         model.viewError = currentLevel().error;

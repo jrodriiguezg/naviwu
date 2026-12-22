@@ -1,5 +1,6 @@
 #include "audio/StreamPlayer.hpp"
 #include "audio/Mp3Decoder.hpp"
+#include "i18n/I18n.hpp"
 #include "net/HttpClient.hpp"
 
 #include <chrono>
@@ -256,7 +257,8 @@ void StreamPlayer::workerMain(net::Song /*song*/, std::string streamUrl) {
                           [this](int16_t* dst, size_t frames) {
                               return onAudioRender(dst, frames);
                           })) {
-            streamErr = "No se pudo abrir el dispositivo de salida de audio.";
+            streamErr = i18n::tr("No se pudo abrir el dispositivo de salida de audio.",
+                                 "Could not open audio output device.");
             return false;
         }
         output_.setPaused(true);
@@ -374,19 +376,20 @@ void StreamPlayer::workerMain(net::Song /*song*/, std::string streamUrl) {
         }
         output_.setPaused(userPaused_.load() || backgroundPaused_.load());
     } else if (!outputOpened) {
-        setError("El stream recibido no contenía frames MP3 válidos.");
+        setError(i18n::tr("El stream recibido no contenía frames MP3 válidos.",
+                          "Stream did not contain valid MP3 audio frames."));
     }
 }
 
 const char* StreamPlayer::stateName(PlayerState state) {
     switch (state) {
-        case PlayerState::Stopped:    return "Detenido";
-        case PlayerState::Connecting: return "Conectando...";
-        case PlayerState::Buffering:  return "Cargando buffer...";
-        case PlayerState::Playing:    return "Reproduciendo";
-        case PlayerState::Paused:     return "En pausa";
-        case PlayerState::Finished:   return "Finalizada";
-        case PlayerState::Error:      return "Error";
+        case PlayerState::Stopped:    return i18n::tr("Detenido", "Stopped");
+        case PlayerState::Connecting: return i18n::tr("Conectando...", "Connecting...");
+        case PlayerState::Buffering:  return i18n::tr("Cargando...", "Buffering...");
+        case PlayerState::Playing:    return i18n::tr("Reproduciendo", "Playing");
+        case PlayerState::Paused:     return i18n::tr("En pausa", "Paused");
+        case PlayerState::Finished:   return i18n::tr("Finalizada", "Finished");
+        case PlayerState::Error:      return i18n::tr("Error", "Error");
         default:                      return "?";
     }
 }

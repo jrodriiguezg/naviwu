@@ -1,4 +1,5 @@
 #include "net/NetworkManager.hpp"
+#include "i18n/I18n.hpp"
 
 #include <curl/curl.h>
 #include <nn/ac.h>
@@ -41,11 +42,13 @@ bool NetworkManager::isConnected() const {
 
 bool NetworkManager::ensureConnected(std::string& outError) {
     if (!acInitialized_) {
-        outError = "No se pudo inicializar el subsistema de red (nn::ac).";
+        outError = i18n::tr("No se pudo inicializar el subsistema de red (nn::ac).",
+                            "Failed to initialize network subsystem (nn::ac).");
         return false;
     }
     if (!curlInitialized_) {
-        outError = "No se pudo inicializar libcurl.";
+        outError = i18n::tr("No se pudo inicializar libcurl.",
+                            "Failed to initialize libcurl.");
         return false;
     }
 
@@ -56,8 +59,8 @@ bool NetworkManager::ensureConnected(std::string& outError) {
     // Intentar conectar con el perfil de red por defecto de la Wii U.
     const NNResult res = ACConnect();
     if (NNResult_IsFailure(res) || !isConnected()) {
-        outError = "La Wii U no tiene conexión de red activa. "
-                   "Revisa Wi-Fi o adaptador LAN en Ajustes de la consola.";
+        outError = i18n::tr("La Wii U no tiene conexión de red activa. Revisa Wi-Fi o LAN.",
+                            "Wii U has no active network connection. Check Wi-Fi or LAN settings.");
         return false;
     }
     return true;

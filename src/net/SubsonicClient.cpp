@@ -1,4 +1,5 @@
 #include "net/SubsonicClient.hpp"
+#include "i18n/I18n.hpp"
 #include "net/Md5.hpp"
 
 #include <jansson.h>
@@ -107,12 +108,14 @@ struct SubsonicJson {
         json_error_t jerr {};
         root = json_loads(resp.body.c_str(), 0, &jerr);
         if (!root) {
-            outError = "La respuesta del servidor no es JSON Subsonic válido.";
+            outError = i18n::tr("La respuesta del servidor no es JSON Subsonic válido.",
+                                "Server response is not valid Subsonic JSON.");
             return false;
         }
         subResp = json_object_get(root, "subsonic-response");
         if (!json_is_object(subResp)) {
-            outError = "El servidor respondió JSON, pero no parece una API Subsonic/Navidrome.";
+            outError = i18n::tr("El servidor respondió JSON, pero no parece una API Subsonic/Navidrome.",
+                                "Server returned JSON, but it does not look like a Subsonic/Navidrome API.");
             return false;
         }
         if (jsonStr(subResp, "status") != "ok") {
@@ -520,15 +523,22 @@ SearchResult SubsonicClient::search3(const std::string& query,
 
 std::string SubsonicClient::describeSubsonicError(int code, const std::string& serverMessage) {
     switch (code) {
-        case 10: return "Error Subsonic (10): falta un parámetro obligatorio.";
-        case 20: return "Error Subsonic (20): versión de cliente incompatible.";
-        case 30: return "Error Subsonic (30): versión de servidor incompatible.";
-        case 40: return "Credenciales incorrectas (código 40): revisa 'user' y 'password' en config.ini.";
-        case 41: return "Error Subsonic (41): el servidor no soporta autenticación por token.";
-        case 50: return "Error Subsonic (50): el usuario no tiene permisos para esta operación.";
-        case 70: return "Error Subsonic (70): elemento solicitado no encontrado.";
+        case 10: return i18n::tr("Error Subsonic (10): falta un parámetro obligatorio.",
+                                 "Subsonic error (10): missing required parameter.");
+        case 20: return i18n::tr("Error Subsonic (20): versión de cliente incompatible.",
+                                 "Subsonic error (20): incompatible client protocol version.");
+        case 30: return i18n::tr("Error Subsonic (30): versión de servidor incompatible.",
+                                 "Subsonic error (30): incompatible server protocol version.");
+        case 40: return i18n::tr("Credenciales incorrectas (código 40): revisa usuario y contraseña.",
+                                 "Wrong username or password (code 40).");
+        case 41: return i18n::tr("Error Subsonic (41): el servidor no soporta autenticación por token.",
+                                 "Subsonic error (41): token authentication not supported.");
+        case 50: return i18n::tr("Error Subsonic (50): usuario sin permisos para esta operación.",
+                                 "Subsonic error (50): user is not authorized for this operation.");
+        case 70: return i18n::tr("Error Subsonic (70): elemento solicitado no encontrado.",
+                                 "Subsonic error (70): requested item was not found.");
         default: {
-            std::string msg = "Error Subsonic (" + std::to_string(code) + ")";
+            std::string msg = i18n::trs("Error Subsonic (", "Subsonic error (") + std::to_string(code) + ")";
             if (!serverMessage.empty()) {
                 msg += ": " + serverMessage;
             }

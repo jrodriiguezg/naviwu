@@ -1,5 +1,6 @@
 #include "config/ServerStore.hpp"
 #include "config/Config.hpp"
+#include "i18n/I18n.hpp"
 #include "net/Md5.hpp"
 
 #include <jansson.h>
@@ -84,23 +85,28 @@ void ServerStore::setCredentials(ServerProfile& profile, const std::string& plai
 bool ServerStore::validateProfile(const ServerProfile& profile, std::string& outError) {
     const std::string url = normalizeUrl(profile.url);
     if (trim(profile.name).empty()) {
-        outError = "Introduce un nombre para el servidor.";
+        outError = i18n::tr("Introduce un nombre para el servidor.",
+                            "Enter a name for the server.");
         return false;
     }
     if (url.empty()) {
-        outError = "Introduce la URL del servidor (ej. http://192.168.1.100:4533).";
+        outError = i18n::tr("Introduce la URL del servidor (ej. http://192.168.1.100:4533).",
+                            "Enter the server URL (e.g. http://192.168.1.100:4533).");
         return false;
     }
     if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0) {
-        outError = "La URL debe empezar por http:// o https://.";
+        outError = i18n::tr("La URL debe empezar por http:// o https://.",
+                            "URL must start with http:// or https://.");
         return false;
     }
     if (trim(profile.user).empty()) {
-        outError = "Introduce el nombre de usuario.";
+        outError = i18n::tr("Introduce el nombre de usuario.",
+                            "Enter the username.");
         return false;
     }
     if (profile.salt.empty() || profile.token.empty()) {
-        outError = "Introduce la contraseña del usuario.";
+        outError = i18n::tr("Introduce la contraseña del usuario.",
+                            "Enter the user password.");
         return false;
     }
     return true;
@@ -113,11 +119,16 @@ bool ServerStore::loadOrImport(ServerStoreData& outData, std::string& outError) 
         json_error_t jerr {};
         json_t* root = json_load_file(kServersFilePath, 0, &jerr);
         if (!root) {
-            outError = "No se pudo leer servers.json en la SD.";
+            outError = i18n::tr("No se pudo leer servers.json en la SD.",
+                                "Could not read servers.json from the SD card.");
             return false;
         }
 
         const int activeIdx = jsonInt(root, "activeIndex", 0);
+        const std::string lang = trim(jsonStr(root, "language"));
+        if (!lang.empty()) {
+            outData.language = lang;
+        }
         json_t* arr = json_object_get(root, "servers");
         if (json_is_array(arr)) {
             const size_t n = json_array_size(arr);
@@ -183,6 +194,7 @@ bool ServerStore::save(const ServerStoreData& data, std::string& outError) {
     json_t* root = json_object();
     json_object_set_new(root, "version", json_integer(1));
     json_object_set_new(root, "activeIndex", json_integer(data.activeIndex));
+    json_object_set_new(root, "language", json_string(data.language.empty() ? "auto" : data.language.c_str()));
 
     json_t* arr = json_array();
     for (const auto& p : data.servers) {
@@ -202,7 +214,8 @@ bool ServerStore::save(const ServerStoreData& data, std::string& outError) {
     json_decref(root);
 
     if (dumpRc != 0) {
-        outError = "No se pudo escribir servers.json en la tarjeta SD.";
+        outError = i18n::tr("No se pudo escribir servers.json en la tarjeta SD.",
+                            "Could not write servers.json to the SD card.");
         return false;
     }
 
@@ -211,7 +224,8 @@ bool ServerStore::save(const ServerStoreData& data, std::string& outError) {
         std::remove(kServersFilePath);
         if (std::rename(tmpPath.c_str(), kServersFilePath) != 0) {
             std::remove(tmpPath.c_str());
-            outError = "No se pudo actualizar servers.json en la tarjeta SD.";
+            outError = i18n::tr("No se pudo actualizar servers.json en la tarjeta SD.",
+                                "Could not update servers.json on the SD card.");
             return false;
         }
     }

@@ -21,7 +21,7 @@ APP_CONTENT   := $(TOPDIR)/romfs
 include $(DEVKITPRO)/wut/share/wut_rules
 
 BUILD         := build
-SOURCES       := src src/config src/net src/audio src/system src/ui
+SOURCES       := src src/config src/i18n src/net src/audio src/system src/ui
 INCLUDES      := src
 
 #---------------------------------------------------------------------------------

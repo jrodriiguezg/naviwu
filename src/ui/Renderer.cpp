@@ -1,4 +1,5 @@
 #include "ui/Renderer.hpp"
+#include "i18n/I18n.hpp"
 
 #include <cstdio>
 
@@ -359,12 +360,12 @@ void Renderer::renderTopBar(const RenderModel& model) {
 
     if (model.activeTab == Tab::Settings) {
         if (model.settingsView == SettingsView::ServersList) {
-            leftCrumb = "← Ajustes  ›  Servidores";
+            leftCrumb = i18n::tr("← Ajustes  ›  Servidores", "← Settings  ›  Servers");
             crumbCanGoBack = true;
         } else if (model.settingsView == SettingsView::ServerForm && model.serverForm) {
             leftCrumb = (model.serverForm->editingIndex < 0)
-                ? "← Servidores  ›  Añadir servidor"
-                : "← Servidores  ›  Editar servidor";
+                ? i18n::tr("← Servidores  ›  Añadir servidor", "← Servers  ›  Add server")
+                : i18n::tr("← Servidores  ›  Editar servidor", "← Servers  ›  Edit server");
             crumbCanGoBack = true;
         }
     } else if (model.activeTab != Tab::NowPlaying && (model.canGoBack || model.activeTab == Tab::Search)) {
@@ -400,7 +401,7 @@ void Renderer::renderTopBar(const RenderModel& model) {
                       model.player.underrunCount);
         drawTextRight(fontSmall_, dbg, kScreenWidth - 48, subY, kDimText);
     } else if (model.gamePadScreenOff) {
-        drawTextRight(fontSmall_, "LCD apagado", kScreenWidth - 48, subY, kMuted);
+        drawTextRight(fontSmall_, i18n::tr("LCD apagado", "LCD off"), kScreenWidth - 48, subY, kMuted);
     }
 }
 
@@ -412,8 +413,11 @@ void Renderer::renderListView(const RenderModel& model) {
     const int listH = static_cast<int>(kVisibleListRows) * rowH;
 
     if (model.activeServerIndex < 0) {
-        drawText(fontLarge_, "No hay ningún servidor configurado", listX, listY + 48, kText);
-        drawText(fontMedium_, "Toca aquí o pulsa A para configurar un servidor.", listX, listY + 98, kMuted);
+        drawText(fontLarge_, i18n::tr("No hay ningún servidor configurado", "No server configured"),
+                 listX, listY + 48, kText);
+        drawText(fontMedium_, i18n::tr("Toca aquí o pulsa A para configurar un servidor.",
+                                       "Tap here or press A to add a server."),
+                 listX, listY + 98, kMuted);
         HitResult hr;
         hr.kind = HitKind::HelpButton;
         hr.button = Button::A;
@@ -422,9 +426,11 @@ void Renderer::renderListView(const RenderModel& model) {
     }
 
     if (!model.connected && !model.connecting && !model.connectionError.empty()) {
-        drawText(fontLarge_, "No se pudo conectar con el servidor", listX, listY + 48, kText);
+        drawText(fontLarge_, i18n::tr("No se pudo conectar con el servidor", "Could not connect to server"),
+                 listX, listY + 48, kText);
         drawText(fontMedium_, truncateUtf8(model.connectionError, 76), listX, listY + 98, kMuted);
-        drawText(fontSmall_, "Toca aquí o pulsa A para reintentar (o ve a Ajustes).",
+        drawText(fontSmall_, i18n::tr("Toca aquí o pulsa A para reintentar (o ve a Ajustes).",
+                                      "Tap here or press A to retry (or open Settings)."),
                  listX, listY + 148, kAccent);
         HitResult hr;
         hr.kind = HitKind::HelpButton;
@@ -434,14 +440,19 @@ void Renderer::renderListView(const RenderModel& model) {
     }
 
     if (model.connecting || model.loadingView) {
-        drawText(fontMedium_, model.connecting ? "Conectando..." : "Cargando...", listX, listY + 48, kMuted);
+        drawText(fontMedium_,
+                 model.connecting ? i18n::tr("Conectando...", "Connecting...")
+                                  : i18n::tr("Cargando...", "Loading..."),
+                 listX, listY + 48, kMuted);
         return;
     }
 
     if (!model.viewError.empty()) {
-        drawText(fontLarge_, "Error al cargar", listX, listY + 48, kText);
+        drawText(fontLarge_, i18n::tr("Error al cargar", "Failed to load"), listX, listY + 48, kText);
         drawText(fontMedium_, truncateUtf8(model.viewError, 76), listX, listY + 98, kMuted);
-        drawText(fontSmall_, "Toca aquí o pulsa A para reintentar.", listX, listY + 148, kAccent);
+        drawText(fontSmall_, i18n::tr("Toca aquí o pulsa A para reintentar.",
+                                      "Tap here or press A to retry."),
+                 listX, listY + 148, kAccent);
         HitResult hr;
         hr.kind = HitKind::HelpButton;
         hr.button = Button::A;
@@ -451,8 +462,8 @@ void Renderer::renderListView(const RenderModel& model) {
 
     if (!model.items || model.items->empty()) {
         const std::string emptyMsg = (model.activeTab == Tab::Queue)
-            ? "La cola está vacía."
-            : "No hay elementos para mostrar.";
+            ? i18n::tr("La cola está vacía.", "Queue is empty.")
+            : i18n::tr("No hay elementos para mostrar.", "Nothing to display.");
         drawText(fontMedium_, emptyMsg, listX, listY + 48, kMuted);
         return;
     }
@@ -542,17 +553,20 @@ void Renderer::renderSettingsView(const RenderModel& model) {
 
     const std::string bitrateStr = (model.activeBitrate > 0)
         ? (std::to_string(model.activeBitrate) + " kbps (MP3)")
-        : "Original (sin límite)";
-    const std::string activeSrv = model.activeServerName.empty() ? "Sin configurar" : model.activeServerName;
+        : i18n::tr("Original (sin límite)", "Original (no limit)");
+    const std::string activeSrv = model.activeServerName.empty()
+        ? i18n::tr("Sin configurar", "Not configured") : model.activeServerName;
 
     struct Row { std::string left; std::string right; };
-    const Row rows[3] = {
-        {"Servidores", activeSrv},
-        {"Calidad de audio", bitrateStr},
-        {"Modo depuración", model.debugMode ? "Visible" : "Oculto"}
+    const Row rows[4] = {
+        {i18n::tr("Servidores", "Servers"), activeSrv},
+        {i18n::tr("Calidad de audio", "Audio quality"), bitrateStr},
+        {i18n::tr("Idioma", "Language"), model.languageDisplay},
+        {i18n::tr("Modo depuración", "Debug mode"),
+         model.debugMode ? i18n::tr("Visible", "Visible") : i18n::tr("Oculto", "Hidden")}
     };
 
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         const int y = listY + i * rowH;
         const bool sel = (i == model.settingsMenuSelected);
         if (sel) {
@@ -589,7 +603,8 @@ void Renderer::renderServersList(const RenderModel& model) {
     const size_t totalRows = serverCount + 1;
 
     if (serverCount == 0) {
-        drawText(fontMedium_, "No hay servidores guardados todavía.", listX, listY + 14, kMuted);
+        drawText(fontMedium_, i18n::tr("No hay servidores guardados todavía.", "No servers saved yet."),
+                 listX, listY + 14, kMuted);
         const int btnY = listY + 66;
         drawRect(listX, btnY, listW, rowH, kSelected);
         drawRect(listX, btnY, 4, rowH, kAccent);
@@ -598,7 +613,7 @@ void Renderer::renderServersList(const RenderModel& model) {
         hr.arg1 = 0;
         addHitbox(listX, btnY, listW, rowH, hr);
 
-        const CachedText* ct = getCachedText(fontMedium_, "Añadir servidor...", kAccent);
+        const CachedText* ct = getCachedText(fontMedium_, i18n::tr("Añadir servidor...", "Add server..."), kAccent);
         if (ct) {
             SDL_Rect dst{listX + 22, btnY + (rowH - ct->h) / 2, ct->w, ct->h};
             SDL_RenderCopy(sdl_, ct->texture, nullptr, &dst);
@@ -640,7 +655,7 @@ void Renderer::renderServersList(const RenderModel& model) {
 
             std::string right = truncateUtf8(srv.url, 38) + "  ·  " + truncateUtf8(srv.user, 16);
             if (isActive) {
-                right += "  ·  Activo";
+                right += i18n::tr("  ·  Activo", "  ·  Active");
             }
             const CachedText* rightCt = getCachedText(fontSmall_, right, isActive ? kText : kMuted);
             if (rightCt) {
@@ -648,7 +663,8 @@ void Renderer::renderServersList(const RenderModel& model) {
                 SDL_RenderCopy(sdl_, rightCt->texture, nullptr, &dst);
             }
         } else {
-            const CachedText* addCt = getCachedText(fontMedium_, "Añadir servidor...", kAccent);
+            const CachedText* addCt = getCachedText(fontMedium_,
+                                                    i18n::tr("Añadir servidor...", "Add server..."), kAccent);
             if (addCt) {
                 SDL_Rect dst{listX + 22, y + (rowH - addCt->h) / 2, addCt->w, addCt->h};
                 SDL_RenderCopy(sdl_, addCt->texture, nullptr, &dst);
@@ -668,11 +684,11 @@ void Renderer::renderServerForm(const RenderModel& model) {
 
     std::string passDisplay;
     if (f.passwordChanged) {
-        passDisplay = f.plainPassword.empty() ? "(obligatorio)" : maskString(f.plainPassword);
+        passDisplay = f.plainPassword.empty() ? i18n::tr("(obligatorio)", "(required)") : maskString(f.plainPassword);
     } else if (!f.existingToken.empty()) {
-        passDisplay = "••••••••  (guardada)";
+        passDisplay = i18n::tr("••••••••  (guardada)", "••••••••  (saved)");
     } else {
-        passDisplay = "(obligatorio)";
+        passDisplay = i18n::tr("(obligatorio)", "(required)");
     }
 
     struct FieldRow {
@@ -682,12 +698,13 @@ void Renderer::renderServerForm(const RenderModel& model) {
     };
 
     const FieldRow rows[6] = {
-        {"Nombre",      f.name.empty() ? "(obligatorio)" : f.name, false},
-        {"URL",         f.url.empty() ? "http://192.168.1.100:4533" : f.url, false},
-        {"Usuario",     f.user.empty() ? "(obligatorio)" : f.user, false},
-        {"Contraseña",  passDisplay, false},
-        {f.testing ? "Probando conexión..." : "Probar conexión", "", true},
-        {"Guardar servidor", "", true}
+        {i18n::tr("Nombre", "Name"),           f.name.empty() ? i18n::tr("(obligatorio)", "(required)") : f.name, false},
+        {"URL",                                f.url.empty() ? "http://192.168.1.100:4533" : f.url, false},
+        {i18n::tr("Usuario", "Username"),      f.user.empty() ? i18n::tr("(obligatorio)", "(required)") : f.user, false},
+        {i18n::tr("Contraseña", "Password"),   passDisplay, false},
+        {f.testing ? i18n::tr("Probando conexión...", "Testing connection...")
+                   : i18n::tr("Probar conexión", "Test connection"), "", true},
+        {i18n::tr("Guardar servidor", "Save server"), "", true}
     };
 
     for (int i = 0; i < 6; ++i) {
@@ -745,8 +762,10 @@ void Renderer::renderNowPlayingView(const RenderModel& model) {
     const int infoW = kScreenWidth - infoX - 64;
 
     if (p.song.id.empty()) {
-        drawText(fontLarge_, "Nada en reproducción", infoX, 168, kText);
-        drawText(fontMedium_, "Elige un artista, álbum o canción para empezar.", infoX, 214, kMuted);
+        drawText(fontLarge_, i18n::tr("Nada en reproducción", "Nothing playing"), infoX, 168, kText);
+        drawText(fontMedium_, i18n::tr("Elige un artista, álbum o canción para empezar.",
+                                       "Pick an artist, album, or song to start."),
+                 infoX, 214, kMuted);
         return;
     }
 
@@ -783,7 +802,7 @@ void Renderer::renderNowPlayingView(const RenderModel& model) {
     } else {
         std::string status = audio::StreamPlayer::stateName(p.state);
         if (model.shuffleEnabled) {
-            status += " · Aleatorio";
+            status += i18n::tr(" · Aleatorio", " · Shuffle");
         }
         drawText(fontSmall_, status, infoX, barY + 46,
                  p.state == audio::PlayerState::Playing ? kAccent : kMuted);
@@ -792,15 +811,16 @@ void Renderer::renderNowPlayingView(const RenderModel& model) {
     const int lowerHeaderY = 346;
 
     if (model.showLyricsPanel) {
-        std::string hdr = "Letras";
+        std::string hdr = i18n::tr("Letras", "Lyrics");
         if (model.lyrics.status == net::LyricsStatus::Found && model.lyrics.data.synced) {
-            hdr += " · Sincronizadas";
+            hdr += i18n::tr(" · Sincronizadas", " · Synced");
         }
         drawText(fontSmall_, hdr, infoX, lowerHeaderY, kMuted);
 
         const int contentY = lowerHeaderY + 36;
         if (model.lyrics.status == net::LyricsStatus::Loading) {
-            drawText(fontMedium_, "Buscando letras...", infoX, contentY + 24, kMuted);
+            drawText(fontMedium_, i18n::tr("Buscando letras...", "Searching lyrics..."),
+                     infoX, contentY + 24, kMuted);
             return;
         }
         if (model.lyrics.status == net::LyricsStatus::Error) {
@@ -808,7 +828,9 @@ void Renderer::renderNowPlayingView(const RenderModel& model) {
             return;
         }
         if (model.lyrics.status != net::LyricsStatus::Found || model.lyrics.data.lines.empty()) {
-            drawText(fontMedium_, "No hay letras disponibles para esta canción.", infoX, contentY + 24, kDimText);
+            drawText(fontMedium_, i18n::tr("No hay letras disponibles para esta canción.",
+                                           "No lyrics available for this song."),
+                     infoX, contentY + 24, kDimText);
             return;
         }
 
@@ -859,10 +881,11 @@ void Renderer::renderNowPlayingView(const RenderModel& model) {
         return;
     }
 
-    drawText(fontSmall_, "A continuación", infoX, lowerHeaderY, kMuted);
+    drawText(fontSmall_, i18n::tr("A continuación", "Up next"), infoX, lowerHeaderY, kMuted);
 
     if (model.upcoming.empty()) {
-        drawText(fontSmall_, "No hay más canciones en la cola.", infoX, lowerHeaderY + 38, kDimText);
+        drawText(fontSmall_, i18n::tr("No hay más canciones en la cola.", "No upcoming tracks in queue."),
+                 infoX, lowerHeaderY + 38, kDimText);
         return;
     }
 
@@ -925,8 +948,9 @@ void Renderer::renderBottomPlayerBar(const RenderModel& model) {
 
     const auto& p = model.player;
     if (p.song.id.empty()) {
-        drawText(fontMedium_, "Nada en reproducción", textX, barY + 42, kMuted);
-        drawText(fontSmall_, "Selecciona una canción para comenzar.", textX, barY + 74, kDimText);
+        drawText(fontMedium_, i18n::tr("Nada en reproducción", "Nothing playing"), textX, barY + 42, kMuted);
+        drawText(fontSmall_, i18n::tr("Selecciona una canción para comenzar.", "Select a song to start playing."),
+                 textX, barY + 74, kDimText);
         return;
     }
 
@@ -949,14 +973,14 @@ void Renderer::renderBottomPlayerBar(const RenderModel& model) {
 
     std::string leftMeta = formatTime(p.elapsedSec);
     if (p.state == audio::PlayerState::Paused) {
-        leftMeta += "   ·   En pausa";
+        leftMeta += i18n::tr("   ·   En pausa", "   ·   Paused");
     } else if (p.state == audio::PlayerState::Buffering || p.state == audio::PlayerState::Connecting) {
-        leftMeta += "   ·   Cargando...";
+        leftMeta += i18n::tr("   ·   Cargando...", "   ·   Buffering...");
     } else if (p.state == audio::PlayerState::Error) {
-        leftMeta += "   ·   Error de red (pulsa Y)";
+        leftMeta += i18n::tr("   ·   Error de red (pulsa Y)", "   ·   Network error (press Y)");
     }
     if (model.shuffleEnabled) {
-        leftMeta += "   ·   Aleatorio";
+        leftMeta += i18n::tr("   ·   Aleatorio", "   ·   Shuffle");
     }
 
     drawText(fontSmall_, leftMeta, textX, progY + 10,
@@ -973,22 +997,28 @@ void Renderer::renderHelpStrip(const RenderModel& model) {
 
     if (model.activeTab == Tab::Settings) {
         if (model.settingsView == SettingsView::Menu) {
-            x = drawButtonHint(x, y, "A", "Abrir / Cambiar", Button::A);
-            x = drawButtonHint(x, y, "Y", model.player.state == audio::PlayerState::Paused ? "Reanudar" : "Pausa", Button::Y);
+            x = drawButtonHint(x, y, "A", i18n::tr("Abrir / Cambiar", "Open / Change"), Button::A);
+            x = drawButtonHint(x, y, "Y",
+                               model.player.state == audio::PlayerState::Paused
+                                   ? i18n::tr("Reanudar", "Resume")
+                                   : i18n::tr("Pausa", "Pause"),
+                               Button::Y);
             drawButtonHint(x, y, "+", "LCD", Button::Plus);
         } else if (model.settingsView == SettingsView::ServersList) {
             const size_t serverCount = model.servers ? model.servers->size() : 0;
             const bool onServer = (model.serverListSelected >= 0 &&
                                    static_cast<size_t>(model.serverListSelected) < serverCount);
-            x = drawButtonHint(x, y, "A", onServer ? "Activar" : "Añadir", Button::A);
+            x = drawButtonHint(x, y, "A",
+                               onServer ? i18n::tr("Activar", "Activate") : i18n::tr("Añadir", "Add"),
+                               Button::A);
             if (onServer) {
-                x = drawButtonHint(x, y, "X", "Editar", Button::X);
-                x = drawButtonHint(x, y, "-", "Borrar", Button::Minus);
+                x = drawButtonHint(x, y, "X", i18n::tr("Editar", "Edit"), Button::X);
+                x = drawButtonHint(x, y, "-", i18n::tr("Borrar", "Delete"), Button::Minus);
             }
-            drawButtonHint(x, y, "B", "Atrás", Button::B);
+            drawButtonHint(x, y, "B", i18n::tr("Atrás", "Back"), Button::B);
         } else if (model.settingsView == SettingsView::ServerForm) {
-            x = drawButtonHint(x, y, "A", "Editar / Ejecutar", Button::A);
-            drawButtonHint(x, y, "B", "Cancelar", Button::B);
+            x = drawButtonHint(x, y, "A", i18n::tr("Editar / Ejecutar", "Edit / Run"), Button::A);
+            drawButtonHint(x, y, "B", i18n::tr("Cancelar", "Cancel"), Button::B);
         }
         return;
     }
@@ -996,22 +1026,32 @@ void Renderer::renderHelpStrip(const RenderModel& model) {
     if (model.activeTab == Tab::NowPlaying) {
         if (model.showLyricsPanel) {
             if (model.lyrics.status == net::LyricsStatus::Found && !model.lyrics.data.synced) {
-                x = drawDualButtonHint(x, y, "↑", Button::Up, "↓", Button::Down, "Desplazar");
+                x = drawDualButtonHint(x, y, "↑", Button::Up, "↓", Button::Down,
+                                       i18n::tr("Desplazar", "Scroll"));
             }
-            x = drawButtonHint(x, y, "B", "A continuación", Button::B);
+            x = drawButtonHint(x, y, "B", i18n::tr("A continuación", "Up next"), Button::B);
         } else {
             if (!model.upcoming.empty()) {
-                x = drawDualButtonHint(x, y, "↑", Button::Up, "↓", Button::Down, "Siguiente");
-                x = drawButtonHint(x, y, "A", "Saltar", Button::A);
+                x = drawDualButtonHint(x, y, "↑", Button::Up, "↓", Button::Down,
+                                       i18n::tr("Siguiente", "Up next"));
+                x = drawButtonHint(x, y, "A", i18n::tr("Saltar", "Play"), Button::A);
             }
-            x = drawButtonHint(x, y, "B", "Letras", Button::B);
+            x = drawButtonHint(x, y, "B", i18n::tr("Letras", "Lyrics"), Button::B);
         }
         if (!model.player.song.id.empty()) {
-            x = drawButtonHint(x, y, "X", model.currentSongStarred ? "Quitar ★" : "Favorita", Button::X);
+            x = drawButtonHint(x, y, "X",
+                               model.currentSongStarred
+                                   ? i18n::tr("Quitar ★", "Unstar ★")
+                                   : i18n::tr("Favorita", "Favorite"),
+                               Button::X);
         }
-        x = drawButtonHint(x, y, "Y", model.player.state == audio::PlayerState::Paused ? "Reanudar" : "Pausa", Button::Y);
-        x = drawDualButtonHint(x, y, "L", Button::L, "R", Button::R, "Pista");
-        x = drawButtonHint(x, y, "-", "Aleat.", Button::Minus);
+        x = drawButtonHint(x, y, "Y",
+                           model.player.state == audio::PlayerState::Paused
+                               ? i18n::tr("Reanudar", "Resume")
+                               : i18n::tr("Pausa", "Pause"),
+                           Button::Y);
+        x = drawDualButtonHint(x, y, "L", Button::L, "R", Button::R, i18n::tr("Pista", "Track"));
+        x = drawButtonHint(x, y, "-", i18n::tr("Aleat.", "Shuffle"), Button::Minus);
         drawButtonHint(x, y, "+", "LCD", Button::Plus);
         return;
     }
@@ -1020,21 +1060,35 @@ void Renderer::renderHelpStrip(const RenderModel& model) {
     const bool selectedIsSong = hasItems && (model.items->at(model.selected).kind == EntryKind::Song);
 
     if (model.activeTab == Tab::Queue) {
-        if (hasItems) x = drawButtonHint(x, y, "A", "Saltar", Button::A);
+        if (hasItems) x = drawButtonHint(x, y, "A", i18n::tr("Saltar", "Play"), Button::A);
     } else if (model.activeTab == Tab::Search) {
-        if (hasItems) x = drawButtonHint(x, y, "A", selectedIsSong ? "Reproducir" : "Abrir", Button::A);
-        x = drawButtonHint(x, y, "X", selectedIsSong ? "A la cola" : "Teclado", Button::X);
-        if (model.canGoBack) x = drawButtonHint(x, y, "B", "Atrás", Button::B);
+        if (hasItems) x = drawButtonHint(x, y, "A",
+                                         selectedIsSong ? i18n::tr("Reproducir", "Play")
+                                                        : i18n::tr("Abrir", "Open"),
+                                         Button::A);
+        x = drawButtonHint(x, y, "X",
+                           selectedIsSong ? i18n::tr("A la cola", "Queue")
+                                          : i18n::tr("Teclado", "Keyboard"),
+                           Button::X);
+        if (model.canGoBack) x = drawButtonHint(x, y, "B", i18n::tr("Atrás", "Back"), Button::B);
     } else {
-        if (hasItems) x = drawButtonHint(x, y, "A", selectedIsSong ? "Reproducir" : "Abrir", Button::A);
-        if (model.canGoBack) x = drawButtonHint(x, y, "B", "Atrás", Button::B);
-        if (selectedIsSong) x = drawButtonHint(x, y, "X", "A la cola", Button::X);
-        if (model.supportsLetterJump) x = drawDualButtonHint(x, y, "←", Button::Left, "→", Button::Right, "Letra");
+        if (hasItems) x = drawButtonHint(x, y, "A",
+                                         selectedIsSong ? i18n::tr("Reproducir", "Play")
+                                                        : i18n::tr("Abrir", "Open"),
+                                         Button::A);
+        if (model.canGoBack) x = drawButtonHint(x, y, "B", i18n::tr("Atrás", "Back"), Button::B);
+        if (selectedIsSong) x = drawButtonHint(x, y, "X", i18n::tr("A la cola", "Queue"), Button::X);
+        if (model.supportsLetterJump) x = drawDualButtonHint(x, y, "←", Button::Left, "→", Button::Right,
+                                                             i18n::tr("Letra", "Letter"));
     }
 
-    x = drawButtonHint(x, y, "Y", model.player.state == audio::PlayerState::Paused ? "Reanudar" : "Pausa", Button::Y);
-    x = drawDualButtonHint(x, y, "L", Button::L, "R", Button::R, "Pista");
-    x = drawButtonHint(x, y, "-", "Aleat.", Button::Minus);
+    x = drawButtonHint(x, y, "Y",
+                       model.player.state == audio::PlayerState::Paused
+                           ? i18n::tr("Reanudar", "Resume")
+                           : i18n::tr("Pausa", "Pause"),
+                       Button::Y);
+    x = drawDualButtonHint(x, y, "L", Button::L, "R", Button::R, i18n::tr("Pista", "Track"));
+    x = drawButtonHint(x, y, "-", i18n::tr("Aleat.", "Shuffle"), Button::Minus);
     drawButtonHint(x, y, "+", "LCD", Button::Plus);
 }
 
@@ -1051,14 +1105,14 @@ void Renderer::renderDeleteConfirmModal(const DeleteConfirmState& confirm) {
     drawRect(x, y, w, h, kPanel);
     drawRect(x, y, w, 3, kAccent);
 
-    drawText(fontLarge_, "¿Borrar este servidor?", x + 36, y + 32, kText);
+    drawText(fontLarge_, i18n::tr("¿Borrar este servidor?", "Delete this server?"), x + 36, y + 32, kText);
     drawText(fontMedium_, truncateUtf8(confirm.serverName, 44), x + 36, y + 82, kAccent);
     drawText(fontSmall_, truncateUtf8(confirm.serverUrl, 58), x + 36, y + 118, kMuted);
 
     // Botones táctiles amplios para confirmar o cancelar
     const int btnY = y + h - 62;
     drawRect(x + 36, btnY, 190, 42, kAccent);
-    drawTextCentered(fontSmall_, "A  Sí, borrar", x + 36 + 95, btnY + 21, kBg);
+    drawTextCentered(fontSmall_, i18n::tr("A  Sí, borrar", "A  Yes, delete"), x + 36 + 95, btnY + 21, kBg);
     {
         HitResult hr;
         hr.kind = HitKind::ConfirmDeleteYes;
@@ -1066,7 +1120,7 @@ void Renderer::renderDeleteConfirmModal(const DeleteConfirmState& confirm) {
     }
 
     drawRect(x + 246, btnY, 170, 42, kSelected);
-    drawTextCentered(fontSmall_, "B  Cancelar", x + 246 + 85, btnY + 21, kText);
+    drawTextCentered(fontSmall_, i18n::tr("B  Cancelar", "B  Cancel"), x + 246 + 85, btnY + 21, kText);
     {
         HitResult hr;
         hr.kind = HitKind::ConfirmDeleteNo;
@@ -1094,7 +1148,7 @@ void Renderer::renderKeyboardModal(const OnScreenKeyboard& kb) {
     }
 
     drawText(fontLarge_, kb.title(), modalX + 36, modalY + 22, kText);
-    drawTextRight(fontSmall_, std::string("Modo: ") + kb.modeLabel(),
+    drawTextRight(fontSmall_, i18n::trs("Modo: ", "Mode: ") + kb.modeLabel(),
                   modalX + modalW - 36, modalY + 30, kAccent);
 
     const int boxX = modalX + 36;
@@ -1148,12 +1202,12 @@ void Renderer::renderKeyboardModal(const OnScreenKeyboard& kb) {
 
     int hx = modalX + 36;
     const int hy = modalY + modalH - 42;
-    hx = drawButtonHint(hx, hy, "A", "Escribir", Button::None, true);
-    hx = drawButtonHint(hx, hy, "L", "Mayús", Button::L, true);
-    hx = drawButtonHint(hx, hy, "R", "Símbolos", Button::R, true);
-    hx = drawButtonHint(hx, hy, "Y", "Borrar", Button::Y, true);
-    hx = drawButtonHint(hx, hy, "+", "Aceptar", Button::Plus, true);
-    drawButtonHint(hx, hy, "B", "Cancelar", Button::B, true);
+    hx = drawButtonHint(hx, hy, "A", i18n::tr("Escribir", "Type"), Button::None, true);
+    hx = drawButtonHint(hx, hy, "L", i18n::tr("Mayús", "Shift"), Button::L, true);
+    hx = drawButtonHint(hx, hy, "R", i18n::tr("Símbolos", "Symbols"), Button::R, true);
+    hx = drawButtonHint(hx, hy, "Y", i18n::tr("Borrar", "Del"), Button::Y, true);
+    hx = drawButtonHint(hx, hy, "+", i18n::tr("Aceptar", "OK"), Button::Plus, true);
+    drawButtonHint(hx, hy, "B", i18n::tr("Cancelar", "Cancel"), Button::B, true);
 }
 
 } // namespace ui

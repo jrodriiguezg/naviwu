@@ -1,82 +1,86 @@
 # NaviWU
 
-Cliente ligero de **Navidrome / Subsonic** para **Nintendo Wii U (Aroma)** escrito en C++17 con devkitPro (`devkitPPC` + `wut`), SDL2, `libcurl` y `libmpg123`.
+> [English](README.md) | [Español](README.es.md)
 
-## Características
+Lightweight **Navidrome / Subsonic** music client for **Nintendo Wii U (Aroma)** written in C++17 with devkitPro (`devkitPPC` + `wut`), SDL2, `libcurl`, and `libmpg123`.
 
-- **Streaming MP3 en segundo plano**: pide `/rest/stream?format=mp3&maxBitRate=...` con decodificación incremental (`libmpg123`) y buffer circular PCM lock-free en un hilo aparte, sin descargar la canción entera antes de sonar.
-- **Gestión de múltiples servidores desde la consola**: pantalla `Ajustes → Servidores` para listar, añadir, editar, borrar (con confirmación), elegir activo y probar conexión antes de guardar.
-  - Guarda únicamente `salt` + `token` (`md5(contraseña + salt)`) en `sd:/wiiu/apps/naviwu/servers.json`, nunca la contraseña en claro.
-  - Importación automática desde `config.ini` en el primer arranque si existe.
-- **HTTPS verificado para servidores públicos**: incluye almacén de certificados raíz Mozilla (`romfs/cacert.pem`) con verificación TLS activa (`CURLOPT_SSL_VERIFYPEER` y `CURLOPT_SSL_VERIFYHOST`).
-- **Biblioteca completa**: navegación por **Artistas**, **Álbumes** (con paginación), **Canciones**, **Favoritas** sincronizadas (`getStarred2`, `star`, `unstar`), **Playlists** (con refresco en vivo), **Búsqueda** (`search3`) y **Cola** con modo aleatorio.
-- **Pantalla "Sonando ahora"**: carátula a 400 px descargada en segundo plano, lista interactiva **"A continuación"** y **letras de canciones** (sincronizadas LRC y planas vía `getLyricsBySongId` / `getLyrics`).
-- **Control con botones y táctil en el GamePad**: interfaz sobria de alto contraste pensada para TV y GamePad, teclado virtual táctil completo (mayúsculas, símbolos, atajos `http://` y `https://`, contraseña oculta) y salto por letra inicial en listas largas.
-- **Integración Wii U**: apagado de pantalla del GamePad mientras suena la música (`VPADSetLcdMode`), bloqueo automático de ahorro de energía/atenuación durante la reproducción (`IMDisableAPD` / `IMDisableDim`) restaurado al salir, y manejo limpio del menú HOME.
+## Features
 
-## Controles principales
+- **Background MP3 streaming**: requests `/rest/stream?format=mp3&maxBitRate=...` with incremental decoding (`libmpg123`) and a lock-free PCM ring buffer on a dedicated thread—starts playing immediately without downloading the full song first.
+- **In-app multi-server management**: `Settings → Servers` lets you list, add, edit, delete (with confirmation), switch active server, and test connection before saving.
+  - Stores only Subsonic `salt` + `token` (`md5(password + salt)`) in `sd:/wiiu/apps/naviwu/servers.json`—never plaintext passwords.
+  - Automatically imports an existing `config.ini` on first launch.
+- **Verified HTTPS for public servers**: bundles Mozilla's root CA store (`romfs/cacert.pem`) with full TLS verification enabled (`CURLOPT_SSL_VERIFYPEER` & `CURLOPT_SSL_VERIFYHOST`).
+- **Full library browsing**: **Artists**, **Albums** (paginated), **Songs**, synced **Favorites** (`getStarred2`, `star`, `unstar`), **Playlists** (with live refresh), **Search** (`search3`), and **Queue** with shuffle.
+- **"Playing" screen**: 400 px cover art fetched asynchronously, interactive **Up next** list, and **Lyrics** (synced LRC and plain text via OpenSubsonic `getLyricsBySongId` / `getLyrics`).
+- **Controller & GamePad touch UI**: clean dark high-contrast UI designed for TV and GamePad, full touch on-screen keyboard (uppercase, symbols, `http://` / `https://` shortcuts, hidden password input), and jump-by-initial-letter in long lists.
+- **Bilingual (English & Spanish)**: automatically detects the Wii U system language (`Auto`) and lets you switch anytime in `Settings → Language`.
+- **Wii U integration**: turn off the GamePad LCD while music keeps playing (`VPADSetLcdMode`), automatically prevent auto power-down/screen dimming during playback (`IMDisableAPD` / `IMDisableDim`) and restore on exit, plus clean HOME Menu suspend/resume.
 
-| Botón / Táctil | Acción |
+## Controls
+
+| Button / Touch | Action |
 | --- | --- |
-| `ZL` / `ZR` (o tocar pestaña) | Cambiar de pestaña (`Sonando`, `Artistas`, `Álbumes`, `Canciones`, `Favoritas`, `Playlists`, `Buscar`, `Cola`, `Ajustes`) |
-| `D-Pad` / Stick izq. / Arrastrar | Desplazarse por listas |
-| `←` / `→` (en listas largas) | Saltar por letra inicial |
-| Stick derecho (arriba/abajo) | Saltar por página |
-| `A` (o tocar fila) | Abrir / reproducir / seleccionar |
-| `B` (o tocar `← ...`) | Volver atrás / alternar **Letras** y **A continuación** en `Sonando` |
-| `X` | Añadir canción a la cola / marcar favorita `★` en `Sonando` / editar servidor |
-| `Y` | Play / Pausa global (y reintentar tras error de red) |
-| `L` / `R` | Pista anterior / siguiente |
-| `−` (Minus) | Activar / desactivar aleatorio (o borrar servidor en `Servidores`) |
-| `+` (Plus) | Apagar / encender la pantalla del GamePad |
-| Click Stick derecho | Mostrar / ocultar línea de depuración |
-| `HOME` | Menú HOME (pausa/reanuda limpiamente) y salir |
+| `ZL` / `ZR` (or tap tab) | Switch tab (`Playing`, `Artists`, `Albums`, `Songs`, `Favorites`, `Playlists`, `Search`, `Queue`, `Settings`) |
+| `D-Pad` / Left Stick / Drag | Scroll lists |
+| `←` / `→` (long lists) | Jump by initial letter |
+| Right Stick (up/down) | Page up / down |
+| `A` (or tap item) | Open / play / select |
+| `B` (or tap `← ...`) | Go back / toggle **Lyrics** and **Up next** in `Playing` |
+| `X` | Add track to queue / toggle favorite `★` in `Playing` / edit server |
+| `Y` | Global Play / Pause (and retry after network error) |
+| `L` / `R` | Previous / next track |
+| `−` (Minus) | Toggle shuffle (or delete server in `Servers`) |
+| `+` (Plus) | Toggle GamePad screen off / on |
+| Click Right Stick | Show / hide debug line |
+| `HOME` | HOME Menu (clean pause/resume) and exit |
 
-## Compilación con Docker
+## Building with Docker
 
-No necesitas instalar devkitPro en tu máquina; solo Docker:
+No local devkitPro installation required—just Docker:
 
 ```bash
-# 1. Construir la imagen (usa ghcr.io/wiiu-env/devkitppc)
+# 1. Build the builder image (based on ghcr.io/wiiu-env/devkitppc)
 docker build -t naviwu-builder .
 
-# 2. Compilar naviwu.wuhb
+# 2. Compile naviwu.wuhb
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/project" -w /project naviwu-builder make
 
-# Limpiar artefactos de compilación
+# Clean build artifacts
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/project" -w /project naviwu-builder make clean
 ```
 
-El resultado es `naviwu.wuhb` en la raíz del proyecto.
+The compiled bundle is written to `naviwu.wuhb` in the project root.
 
-## Instalación en la Wii U (Aroma)
+## Installing on Wii U (Aroma)
 
-1. Copia `naviwu.wuhb` en tu tarjeta SD en:
+1. Copy `naviwu.wuhb` to your SD card:
    ```text
    sd:/wiiu/apps/naviwu/naviwu.wuhb
    ```
-2. Abre **NaviWU** desde el menú de Wii U.
-3. Si no hay ningún servidor configurado, se abrirá directamente **Servidores** para añadir uno desde la propia consola (también puedes copiar opcionalmente `config.ini.example` como `sd:/wiiu/apps/naviwu/config.ini` para importarlo en el primer arranque).
+2. Launch **NaviWU** from the Wii U Menu.
+3. If no server is configured yet, **Servers** opens automatically so you can add one on the console (optionally, you can also copy `config.ini.example` to `sd:/wiiu/apps/naviwu/config.ini` for automatic first-run import).
 
-### Notas sobre HTTPS en Wii U
-- La fecha y hora de la Wii U deben estar en hora para que la validación de certificados no falle.
-- `wiiu-mbedtls` (2.28.8) usa **TLS 1.2**, por lo que el servidor o proxy inverso (Caddy, Nginx, Traefik, Cloudflare, etc.) debe tener TLS 1.2 habilitado y un certificado firmado por una CA pública.
+### HTTPS requirements on Wii U
+- Make sure your Wii U system date and time are accurate so certificate validation succeeds.
+- `wiiu-mbedtls` (2.28.8) uses **TLS 1.2**, so your server or reverse proxy (Caddy, Nginx, Traefik, Cloudflare, etc.) must allow TLS 1.2 with a publicly trusted CA certificate.
 
-## Arquitectura
+## Architecture
 
-Los módulos de configuración, red, decodificación MP3, buffer circular, cola y gestión de energía están desacoplados de SDL2:
+Configuration, networking, MP3 decoding, ring buffer, playback queue, i18n, and power management are completely decoupled from SDL2:
 
 ```text
 src/
-├── config/   # Config (.ini) y ServerStore (servers.json con salt + token)
+├── config/   # Config (.ini import) and ServerStore (servers.json with salt + token)
+├── i18n/     # English & Spanish localization (auto Wii U locale + manual override)
 ├── net/      # NetworkManager (nn::ac), HttpClient (libcurl + TLS), Md5, SubsonicClient, LyricsLoader
 ├── audio/    # IAudioOutput, RingBuffer (SPSC lock-free), Mp3Decoder (libmpg123), PlaybackQueue, StreamPlayer
-├── system/   # PowerManager (APD/Dim + LCD del GamePad)
-└── ui/       # SdlAudioOutput, Input (botones + táctil), OnScreenKeyboard, CoverLoader, Renderer
+├── system/   # PowerManager (APD/Dim + GamePad LCD)
+└── ui/       # SdlAudioOutput, Input (buttons + touch), OnScreenKeyboard, CoverLoader, Renderer
 ```
 
-## Recursos incluidos
+## Bundled Assets
 
 - `romfs/font.ttf`: **Inter Regular** (SIL Open Font License 1.1).
-- `romfs/cacert.pem`: almacén de certificados raíz Mozilla (MPL-2.0).
-- `meta/icon.png`: icono de la aplicación para Aroma.
+- `romfs/cacert.pem`: Mozilla root CA bundle (MPL-2.0).
+- `meta/icon.png`: Aroma menu icon.

@@ -1,4 +1,5 @@
 #include "net/HttpClient.hpp"
+#include "i18n/I18n.hpp"
 
 #include <chrono>
 #include <cstring>
@@ -149,7 +150,9 @@ HttpResponse HttpClient::get(const std::string& url, long connectTimeoutSec, lon
     }
 
     if (resp.httpCode < 200 || resp.httpCode >= 300) {
-        resp.error = "El servidor respondió con código HTTP " + std::to_string(resp.httpCode) + ".";
+        resp.error = i18n::trs("El servidor respondió con código HTTP ",
+                               "Server returned HTTP status ") +
+                     std::to_string(resp.httpCode) + ".";
         return resp;
     }
 
@@ -247,13 +250,15 @@ StreamResult HttpClient::streamGet(const std::string& url,
     }
 
     if (ctx.badHttpStatus || (out.httpCode >= 400)) {
-        out.error = "El servidor devolvió HTTP " + std::to_string(out.httpCode) +
-                    " al solicitar el stream de audio.";
+        out.error = i18n::trs("El servidor devolvió HTTP ", "Server returned HTTP ") +
+                    std::to_string(out.httpCode) +
+                    i18n::tr(" al solicitar el stream de audio.", " while requesting the audio stream.");
         return out;
     }
 
     if (ctx.nonAudioResponse) {
-        out.error = "Navidrome devolvió un error en lugar de audio MP3 (revisa transcodificación/ffmpeg).";
+        out.error = i18n::tr("Navidrome devolvió un error en lugar de audio MP3 (revisa transcodificación).",
+                             "Server returned an error instead of MP3 audio (check transcoding).");
         return out;
     }
 
@@ -263,7 +268,8 @@ StreamResult HttpClient::streamGet(const std::string& url,
     }
 
     if (out.bytesReceived == 0) {
-        out.error = "El servidor cerró el stream sin enviar datos de audio.";
+        out.error = i18n::tr("El servidor cerró el stream sin enviar datos de audio.",
+                             "Server closed the stream without sending audio data.");
         return out;
     }
 
@@ -288,23 +294,31 @@ std::string HttpClient::urlEncode(const std::string& value) {
 std::string HttpClient::describeCurlError(CURLcode code, const char* detail) {
     switch (code) {
         case CURLE_COULDNT_RESOLVE_HOST:
-            return "No se pudo resolver el nombre del servidor (DNS). Prueba con la IP local.";
+            return i18n::tr("No se pudo resolver el servidor (DNS). Prueba con la IP local.",
+                            "Could not resolve server hostname (DNS). Try using the IP address.");
         case CURLE_COULDNT_CONNECT:
-            return "No se pudo conectar al servidor. Comprueba IP, puerto y que Navidrome esté encendido.";
+            return i18n::tr("No se pudo conectar al servidor. Comprueba IP, puerto y que esté encendido.",
+                            "Could not connect to server. Check IP, port, and server status.");
         case CURLE_OPERATION_TIMEDOUT:
-            return "Se agotó el tiempo de espera o se perdió la conexión de red con Navidrome.";
+            return i18n::tr("Se agotó el tiempo de espera o se perdió la conexión de red.",
+                            "Connection timed out or network connection was lost.");
         case CURLE_RECV_ERROR:
         case CURLE_SEND_ERROR:
         case CURLE_PARTIAL_FILE:
-            return "Se interrumpió la conexión de red durante la transmisión.";
+            return i18n::tr("Se interrumpió la conexión de red durante la transmisión.",
+                            "Network connection was interrupted during transfer.");
         case CURLE_PEER_FAILED_VERIFICATION:
-            return "Certificado HTTPS no válido o fecha/hora incorrecta en la Wii U.";
+            return i18n::tr("Certificado HTTPS no válido o fecha/hora incorrecta en la Wii U.",
+                            "Invalid HTTPS certificate or wrong Wii U system date/time.");
         case CURLE_SSL_CACERT_BADFILE:
-            return "No se encontró el almacén de certificados raíz (cacert.pem).";
+            return i18n::tr("No se encontró el almacén de certificados raíz (cacert.pem).",
+                            "Root CA certificate bundle (cacert.pem) not found.");
         case CURLE_SSL_CONNECT_ERROR:
-            return "Error TLS/HTTPS: comprueba que el servidor soporta TLS 1.2.";
+            return i18n::tr("Error TLS/HTTPS: comprueba que el servidor soporta TLS 1.2.",
+                            "TLS/HTTPS error: make sure the server supports TLS 1.2.");
         default: {
-            std::string msg = "Error de red (curl " + std::to_string(static_cast<int>(code)) + "): ";
+            std::string msg = i18n::trs("Error de red (curl ", "Network error (curl ") +
+                              std::to_string(static_cast<int>(code)) + "): ";
             if (detail && detail[0] != '\0') {
                 msg += detail;
             } else {

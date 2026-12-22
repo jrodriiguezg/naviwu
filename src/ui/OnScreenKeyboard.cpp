@@ -1,4 +1,5 @@
 #include "ui/OnScreenKeyboard.hpp"
+#include "i18n/I18n.hpp"
 
 namespace ui {
 
@@ -50,8 +51,8 @@ void OnScreenKeyboard::open(const KeyboardOptions& options) {
 
 void OnScreenKeyboard::open(const std::string& initialText) {
     KeyboardOptions opts;
-    opts.title = "Buscar";
-    opts.confirmLabel = "Buscar";
+    opts.title = i18n::tr("Buscar", "Search");
+    opts.confirmLabel = i18n::tr("Buscar", "Search");
     opts.initialText = initialText;
     opts.masked = false;
     opts.showUrlShortcuts = false;
@@ -96,14 +97,18 @@ std::vector<std::string> OnScreenKeyboard::rowKeys(int rowIndex) const {
         return kLowerRows[static_cast<size_t>(rowIndex)];
     }
 
-    const std::string shiftLabel = (mode_ == KeyboardMode::Upper) ? "abc" : "Mayús";
+    const std::string shiftLabel = (mode_ == KeyboardMode::Upper) ? "abc" : i18n::tr("Mayús", "Shift");
     const std::string symLabel = (mode_ == KeyboardMode::Symbols) ? "abc" : "!@#";
-    const std::string okLabel = options_.confirmLabel.empty() ? "Aceptar" : options_.confirmLabel;
+    const std::string okLabel = options_.confirmLabel.empty() ? i18n::tr("Aceptar", "OK") : options_.confirmLabel;
+    const std::string delLabel = i18n::tr("Borrar", "Del");
+    const std::string clearLabel = i18n::tr("Limpiar", "Clear");
+    const std::string spaceLabel = i18n::tr("Espacio", "Space");
+    const std::string cancelLabel = i18n::tr("Cancelar", "Cancel");
 
     if (options_.showUrlShortcuts) {
-        return {"http://", "https://", shiftLabel, symLabel, "Borrar", "Limpiar", okLabel};
+        return {"http://", "https://", shiftLabel, symLabel, delLabel, clearLabel, okLabel};
     }
-    return {shiftLabel, symLabel, "Espacio", "Borrar", "Limpiar", "Cancelar", okLabel};
+    return {shiftLabel, symLabel, spaceLabel, delLabel, clearLabel, cancelLabel, okLabel};
 }
 
 void OnScreenKeyboard::clampCol() {
@@ -208,19 +213,19 @@ KeyboardAction OnScreenKeyboard::handleButton(Button btn) {
             const auto keys = rowKeys(row_);
             const std::string& key = keys[static_cast<size_t>(col_)];
             if (row_ == 4) {
-                if (key == "Mayús") {
+                if (key == "Mayús" || key == "Shift") {
                     mode_ = KeyboardMode::Upper;
                 } else if (key == "abc") {
                     mode_ = KeyboardMode::Lower;
                 } else if (key == "!@#") {
                     mode_ = KeyboardMode::Symbols;
-                } else if (key == "Espacio") {
+                } else if (key == "Espacio" || key == "Space") {
                     appendText(" ");
-                } else if (key == "Borrar") {
+                } else if (key == "Borrar" || key == "Del") {
                     popUtf8Char();
-                } else if (key == "Limpiar") {
+                } else if (key == "Limpiar" || key == "Clear") {
                     text_.clear();
-                } else if (key == "Cancelar") {
+                } else if (key == "Cancelar" || key == "Cancel") {
                     open_ = false;
                     return KeyboardAction::Cancelled;
                 } else if (key == "http://" || key == "https://") {

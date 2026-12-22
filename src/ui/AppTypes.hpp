@@ -2,6 +2,7 @@
 
 #include "audio/StreamPlayer.hpp"
 #include "config/ServerStore.hpp"
+#include "i18n/I18n.hpp"
 #include "net/LyricsLoader.hpp"
 #include "net/SubsonicTypes.hpp"
 #include "ui/OnScreenKeyboard.hpp"
@@ -149,6 +150,7 @@ struct RenderModel {
     SettingsView settingsView = SettingsView::Menu;
     int settingsMenuSelected = 0;
     int activeBitrate = 192;
+    std::string languageDisplay;
     const std::vector<config::ServerProfile>* servers = nullptr;
     int activeServerIndex = -1;
     int serverListSelected = 0;
@@ -162,15 +164,15 @@ struct RenderModel {
 
 inline const char* tabLabel(Tab tab) {
     switch (tab) {
-        case Tab::NowPlaying: return "Sonando";
-        case Tab::Artists:    return "Artistas";
-        case Tab::Albums:     return "Álbumes";
-        case Tab::Songs:      return "Canciones";
-        case Tab::Favorites:  return "Favoritas";
+        case Tab::NowPlaying: return i18n::tr("Sonando", "Playing");
+        case Tab::Artists:    return i18n::tr("Artistas", "Artists");
+        case Tab::Albums:     return i18n::tr("Álbumes", "Albums");
+        case Tab::Songs:      return i18n::tr("Canciones", "Songs");
+        case Tab::Favorites:  return i18n::tr("Favoritas", "Favorites");
         case Tab::Playlists:  return "Playlists";
-        case Tab::Search:     return "Buscar";
-        case Tab::Queue:      return "Cola";
-        case Tab::Settings:   return "Ajustes";
+        case Tab::Search:     return i18n::tr("Buscar", "Search");
+        case Tab::Queue:      return i18n::tr("Cola", "Queue");
+        case Tab::Settings:   return i18n::tr("Ajustes", "Settings");
         default:              return "";
     }
 }

@@ -20,6 +20,7 @@ struct ServerProfile {
 struct ServerStoreData {
     std::vector<ServerProfile> servers;
     int activeIndex = -1; // -1 si no hay servidores configurados
+    std::string language = "auto"; // "auto", "es", "en"
     bool importedFromIni = false;
 };
 
