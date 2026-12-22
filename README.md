@@ -93,4 +93,9 @@ src/
 
 - `romfs/font.ttf`: **Inter Regular** (SIL Open Font License 1.1).
 - `romfs/cacert.pem`: Mozilla root CA bundle (MPL-2.0).
-- `meta/icon.png`: Aroma menu icon.
+- `meta/icon.png` / `meta/banner.png`: Original minimalist artwork for Aroma and Homebrew App Store.
+
+## License
+
+NaviWU is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
+Third-party libraries and bundled asset notices are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

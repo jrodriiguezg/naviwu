@@ -93,4 +93,9 @@ src/
 
 - `romfs/font.ttf`: **Inter Regular** (SIL Open Font License 1.1).
 - `romfs/cacert.pem`: almacén de certificados raíz Mozilla (MPL-2.0).
-- `meta/icon.png`: icono de la aplicación para Aroma.
+- `meta/icon.png` / `meta/banner.png`: icono y banner minimalistas propios para Aroma y Homebrew App Store.
+
+## Licencia
+
+NaviWU se distribuye bajo la licencia **GNU General Public License v3.0** — consulta [LICENSE](LICENSE) para más detalles.
+Las licencias y avisos de librerías de terceros y recursos incluidos están detallados en [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
